@@ -1,80 +1,48 @@
-# How to build a shot
+# Build a shot
 
-The fastest starting point is [tools/pendulum.py](../tools/pendulum.py). Install the package with `python -m pip install -e .` while editing the core. Keep a project’s own geometry, shader files, data and edit outside the installed package.
-
-## 1. Build the set once
-
-`Scene` batches by mesh identity. `box`, `cyl`, `hoop`, `link`, `beam` and `pipe` cover basic shapes. For arrays of identical objects, pass an `(N,4,4)` float32 array to `add` with one mesh. A custom `Shape` accepts positions, triangle indices, optional normals, UVs and vertex occlusion. Primitives such as `ball` and `drum` are cached. Treat cached objects as immutable.
+After [installing Monument](../README.md#try-a-camera-change), save this as `turn.py` and run `python turn.py`. It renders frame 36 of a three-second camera move.
 
 ```python
-from math import sin
-from monument import Scene, mat
-from monument.geometry import ball
-from monument.space import T, S, Y
+from monument import Projector, Scene, Take, Timeline, mat
+from monument.space import Y
 
-scene = Scene()
-brass = mat("cc9252", metal=.87, rough=.22)
-with scene.scope(lambda f: Y(.8 * f.t)):
-    scene.add(ball(), T(.7, 0, 0) @ S(.15), brass)
-    with scene.scope(lambda f: T(.7, .3 * sin(2 * f.t), 0)):
-        scene.add(ball(), S(.05), brass)
+def build():
+    scene = Scene()
+    with scene.scope(lambda f: Y(1.7 * f.t)):
+        scene.box((0, 0, 0), (1.3, 1.3, 1.3), mat("bd874b", metal=0.8, rough=0.28))
+    return scene
+
+def camera(f):
+    distance = 5.2 if f.tall else 3.8
+    f.camera((1.1, 0.9, distance - f.u), (0, 0, 0), fov=38)
+    f.lamp(0, (-2, 1, 2), (10, 7, 4), radius=0.4)
+
+edit = Timeline([Take("turn", 72, build, camera, samples=8)], fps=24)
+with Projector(960, 540) as device:
+    edit.render(device, "out/turn.png", still=36)
 ```
 
-The coordinate system is right-handed with Y up. Local transforms multiply on the right. `T(...) @ S(...)` scales an object before translating it. Rotation helpers take radians. The camera takes degrees. Finish building the graph before calling `use`. The renderer packs instance matrices for the shader, then compiles a parent-first update list. A fixed child of a moving group still moves. A fixed branch is composed once.
+- **Change the framing.** Swap the dimensions to `Projector(540, 960)` and use a different filename. The portrait camera starts farther back.
+- **Compare two frames.** Frame numbers start at zero. Use `edit.expose(device, [35, 36])` inside the `with` block to iterate over two RGBA images without rendering earlier frames.
+- **Render the movie.** Replace the last line with `edit.render(device, "out/turn.mp4")`. Silent MP4 output requires FFmpeg with libx264 on your path or in `MONUMENT_FFMPEG`.
 
-Use a pure transform callback for most motion. An advanced `scene.events` callback receives `(frame, dynamic, base)` and can write any packed row. That flexibility requires a full instance upload. Keep material tags fixed for a bound scene. The renderer can specialize shader branches for the tags present at bind time.
+## Keep motion continuous
 
-## 2. Choose a clock
+Each [`Take`](../shared/monument/sequence.py) names a shot and specifies its length in frames, scene builder and camera function. Adjacent takes can reuse a set by sharing the same builder. See [the two angles on a swinging pendulum](../tools/pendulum.py).
 
-A `Take` has a name, an integer frame count, a zero-argument scene factory, a rig, samples per pixel and a shutter fraction. A `Timeline` maps frame indices to takes using exact cut boundaries. Adjacent takes that share the same factory object reuse the same scene. A request for a still jumps directly to its take.
-
-For frame `i` the exposure centre is `i + 0.5`. The sample phase runs between −0.5 and 0.5. Multiply that phase by the shutter fraction and clamp the resulting instant to the current take. The shot never samples its neighbour.
-
-| Value in a rig | Unit or meaning |
+| Use | For |
 | --- | --- |
-| `f.t` | Seconds since the edit began |
-| `f.local` | Seconds since this take began |
-| `f.u` | Normalized progress from zero to just below one |
-| `f.ar` and `f.tall` | Aspect ratio and portrait flag |
-| `f.pulse` | Optional scalar sampled from `Timeline(..., pulse=fn)` |
-| `f.camera(eye, target, fov=38, roll=0, aperture=0, focus=None)` | Vertical field of view, roll, lens radius control and focus distance |
-| `f.lamp(index, pos, color, radius)` | One of six local sources, with linear light intensity |
-| `f.shade(index, spread, target, radius)` | One of two local shadow projections |
-| `f.shadow` | Centre and radius of the directional shadow projection |
+| `f.t` | Seconds since the film began. The pendulum keeps swinging across cuts. |
+| `f.local` | Seconds since the shot began. |
+| `f.u` | Fraction of the shot elapsed. The camera move restarts at each cut. |
+| `f.tall` | Separate framing when height exceeds width. |
 
-Keep animation a function of sample time. Requests can arrive out of order or repeat. Integrate simulations ahead of time and interpolate from a bake. An update that increments angle on every call will change speed with the sample count.
+Monument samples motion several times per frame and can request frames out of order. Compute positions from time on each call. For simulations, [save the motion once and interpolate it](../examples/were-not-done/src/abbey_break.py).
 
-## 3. Expose and develop
+## Customize the look
 
-1. `Projector.use` uploads the meshes and fixed instance rows, binds resources and discards the previous set.
-2. Each sample updates the camera and moving groups. Shadow maps and the early depth pass feed the material pass. Selected fragments can skip the early pass when their silhouette depends on shading.
-3. The light pass resolves the intermediate buffers into linear HDR. A subframe has its own time, pixel offset and lens sample. Repeated static draw commands use WebGPU render bundles.
-4. The lens separates near and far defocus. `set_iris(True)` requests 32-bit additive targets on a sufficiently large, capable device. Its return value reports the actual format. The final passes combine highlights, grade the result and read back an RGBA8 array.
-5. `Timeline.render` streams a silent H.264 MP4 or selects one frame for a PNG. It checks dimensions and frame count and replaces the destination only on success. Use `Timeline.expose(device, indices)` for a custom encoder or to inspect selected frames.
+Use [`Scene`](../shared/monument/geometry.py) to group shapes and [`Frame`](../shared/monument/space.py) to control lights and focus. Y points up. Rotations use radians and camera angles use degrees.
 
-Use `with Projector(...) as device` to release resources on exception or at the end of a render. Create one device for a run of takes. For a small proof, reduce resolution and samples together. A 16:9 YUV 4:2:0 movie needs even dimensions. The demo CLI accepts a long edge divisible by 32.
+For custom shading, the [observatory](../shared/monument/examples/orrery.py) loads [WGSL fragments](../shared/monument/examples/shaders) with [`Program`](../shared/monument/program.py). The [film](../examples/were-not-done/src/engine.py) adds textures and replaces entire shader stages.
 
-## 4. Extend materials without forking the engine
-
-The [orrery](../shared/monument/examples/orrery.py) uses the default passes and inserts its own WGSL. Its program looks like this.
-
-```python
-from pathlib import Path
-from monument import Program
-
-program = Program(
-    folder=Path(__file__).with_name("shaders"),
-    modules=("machining",),
-    inserts=(("SURFACE_FINISH", "foot"),),
-)
-```
-
-Use the directory from [the example](../shared/monument/examples/shaders) for that snippet. A module named `machining` can provide `machining_geo.wgsl`, `machining_surface.wgsl` or `machining_lens.wgsl`. Put helper functions before `// BODY` and the code for the insertion point after it. An optional `// NORMAL` separates normal updates in a geometry module. Insertions run in the declared order. An absent module, missing marker or invalid stage name fails before drawing.
-
-A production can supply complete stages, explicit binding IDs and a texture provider. See [the film program](../examples/were-not-done/src/engine.py). [Common uniforms](../shared/monument/shaders/common.wgsl), defocus, sparks and post-processing stay in the shared package. Keep the CPU uniform layout and the WGSL structure in step.
-
-## 5. Manage expensive work
-
-The core has no persistent movie cache by default. `monument.cache.fingerprint` hashes an explicit mapping of logical names to source files. `record` stores a sidecar with settings, length and SHA-256 for an encoded file. `matches` checks both recipe and payload. The film uses these helpers to protect the per-shot negatives.
-
-Set `MONUMENT_BUNDLES=0` to diagnose a driver with direct draws. `MONUMENT_BURST` limits the number of samples submitted before a queue drain. It defaults to four on Windows and zero elsewhere. Windows processes using the same `MONUMENT_SLOT` share a named mutex during bursts. These settings affect scheduling. They leave the requested number of shutter samples intact.
+Run `python -m unittest discover -s tests` from the repository root. Set `MONUMENT_GPU_TESTS=1` to include offscreen renders.

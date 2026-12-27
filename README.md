@@ -1,79 +1,34 @@
 # Monument
 
-An offline 3D renderer for making films in code. Python describes the sets, camera moves and cut points. WGSL shades the world and integrates the lens. One scene can be photographed repeatedly, from a different angle, at a different resolution or on a different clock.
+**Monument is an offline 3D renderer for filmmakers and AI coding agents.**
 
-![A brass armillary sphere with enamel rings and a moving moon, rendered in Monument](docs/orrery.png)
+We built Monument for the music video [*We're Not Done*](examples/were-not-done/README.md). We needed to frame 155 shots separately for 16:9 and 9:16 while keeping both versions in sync with the song.
 
-The observatory above ships with the engine. Its geometry, lighting, camera and two custom shader fragments fit in [one example](shared/monument/examples/orrery.py). You can render it offline without any production assets.
+Scenes, cameras and cuts are Python code. That let agents work on [Venice](examples/were-not-done/src/venezia.py), [Paris](examples/were-not-done/src/paris.py) and [chip fabrication](examples/were-not-done/src/silicon.py) in parallel. An agent can change one camera, render a single frame from the command line and show you the image and the Git diff without opening a 3D editor.
 
-## Make the first picture
+## When to use it
 
-Use Python 3.12 or newer in a fresh virtual environment. The reference workstation uses Python 3.14 and Vulkan. Rendering needs a WebGPU adapter supported by wgpu-native. A desktop window is unnecessary. For MP4, install FFmpeg with libx264 on your path or set `MONUMENT_FFMPEG`.
-
-```sh
-python -m pip install .
-python -m monument doctor
-python -m monument demo out/orrery.png --size 1280 --samples 48 --still 11
-```
-
-`doctor` compiles the shaders, draws a test object and reads pixels back. For an animation or a second camera layout, run one of these commands.
-
-```sh
-python -m monument demo out/orrery.mp4 --size 960 --frames 144 --fps 48 --samples 8
-python -m monument demo out/portrait.png --vertical --size 960
-python tools/pendulum.py out/pendulum.mp4
-```
-
-The [pendulum](tools/pendulum.py) is the smallest complete film here. Two cuts share one physical clock. The bob keeps moving across the edit while the camera changes position. Copy that file to start a new piece.
-
-## How it works
-
-```python
-from monument import Projector, Scene, Take, Timeline, mat
-from monument.space import Y
-
-def set_piece():
-    scene = Scene()
-    with scene.scope(lambda f: Y(1.7 * f.t)):
-        scene.box((0, 0, 0), (1.3, 1.3, 1.3), mat("bd874b", metal=0.8, rough=0.28))
-    return scene
-
-def camera(f):
-    f.camera((1.1, 0.9, 3.8 - f.u), (0, 0, 0), fov=38)
-    f.lamp(0, (-2, 1, 2), (10, 7, 4), radius=0.4)
-
-cut = Timeline([Take("turn", 72, set_piece, camera, samples=8)], fps=24)
-with Projector(960, 540) as device:
-    cut.render(device, "out/turn.png", still=36)
-```
-
-Change the last line to `cut.render(device, "out/turn.mp4")` for three seconds of animation. `f.t` is absolute time in seconds. `f.u` is progress through the current take. Both are evaluated again at each shutter sample. [The rendering guide](docs/RENDERING.md) explains the scene graph, lens, shader hooks, output and cache.
-
-## A production with 155 shots
-
-[We're Not Done](examples/were-not-done/README.md) runs 175 seconds at 60 fps. Two cameras cover 10,500 frames each. The 9:16 camera can change its position, focal length and subject framing. The production also includes a 35-shot, 30-second recut.
-
-| What to inspect | Start here |
+| Tool | Best fit |
 | --- | --- |
-| Europe appears inside a gold visor as the camera pulls back | [Ten-second pass breakdown](examples/were-not-done/extras/visor.py) and [reflection rays](examples/were-not-done/src/shaders/sunshade_lens.wgsl) |
-| The sky, the horizon and the reflection share a planet | [Orbital frame](examples/were-not-done/src/terra.py) and [Earth integration](examples/were-not-done/src/shaders/terra_lens.wgsl) |
-| Buildings stay still while a small fraction of a city moves | [Motion planner](shared/monument/geometry.py) and [pixel-checked benchmark](examples/were-not-done/extras/benchmark.py) |
-| A rigid-body simulation must agree across cameras and shutter samples | [Berlin wall bake](examples/were-not-done/src/abbey_break.py) |
-| A moving colour edge follows syllables, even between frames | [Lettering](examples/were-not-done/src/words.py) and [pixel probes](examples/were-not-done/src/legibility.py) |
+| **Monument** | Animating in code, testing cuts frame by frame and rendering multiple versions as PNGs or silent MP4s. |
+| **Blender** | Hands-on modeling, rigging and character animation. We used Blender for the [Berlin Wall simulation](examples/were-not-done/src/abbey_bullet.py). |
+| **Unreal Engine** | Staging shots in a real-time viewport or building interactive worlds. |
 
-The film includes its scene code, timing, credited geometry and preparation scripts. The recording and lyric sheet remain separate. The entire core, the observatory, the pendulum and the untextured visor can run without fetching production data. See the [film guide](examples/were-not-done/README.md) for additional inputs and [rights and credits](RIGHTS.md) before distributing anything.
+## Try a camera change
 
-## Engineering notes
-
-- [Why a custom renderer, and where Blender fits](docs/adr/0001-offline-renderer.md)
-- [Benchmark method, results and the Rust decision](docs/PERFORMANCE.md)
-- [Core vocabulary and project boundary](CONTEXT.md)
-- [Rendering and extension points](docs/RENDERING.md)
-
-## Tests
+Use Python 3.12+ and a GPU with WebGPU support. Run from the repository root in a virtual environment. The demo includes all assets.
 
 ```sh
-python -m unittest discover -s tests
+python -m pip install -e .
+python -m monument doctor
+python -m monument demo out/wide.png --still 11
+python -m monument demo out/tall.png --still 11 --vertical
 ```
 
-Set `MONUMENT_GPU_TESTS=1` to include offscreen comparisons of WebGPU render bundles against direct draws and a portrait exposure using the example material. The other tests cover motion, cuts, shader assembly, invalidation and safe output without opening a GPU. The film has a [separate test suite](examples/were-not-done/README.md#checks).
+Give your agent this task for [`orrery.py`](shared/monument/examples/orrery.py#L146).
+
+> Move the portrait camera 10% farther back. Render frame 11 again in both formats. Show me the before and after. Verify that every pixel in the wide shot stayed the same.
+
+![The demo scene, a brass armillary sphere in an observatory](docs/orrery.png)
+
+[Build a shot](docs/RENDERING.md) · [Render the astronaut’s visor](examples/were-not-done/README.md) · [Rights and credits](RIGHTS.md)
