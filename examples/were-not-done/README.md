@@ -18,7 +18,7 @@ All commands below run from this example directory. `--time` uses seconds within
 
 ## Render a finished shot
 
-Install FFmpeg with libx264 and ffprobe on your path, or set `MONUMENT_FFMPEG` and `MONUMENT_FFPROBE`. The first three commands download and prepare textures and Earth data. The last two render a silent breakdown and the original shot.
+Install FFmpeg with libx264 and ffprobe on your path, or set `MONUMENT_FFMPEG` and `MONUMENT_FFPROBE`. The first three commands prepare [Poly Haven](https://polyhaven.com/) textures and lighting and [Earth data](assets/terra-credits.md). The last two render a silent breakdown and the original shot.
 
 ```sh
 python src/optics.py fetch

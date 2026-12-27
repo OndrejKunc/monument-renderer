@@ -19,11 +19,11 @@ The renderer samples these arrays on a 6,371 km sphere with elevation relief. So
 
 ## Rebuild
 
-Run the following from the v2 directory. Source files and the 256 MiB atlas stay in the local cache.
+Activate the film’s virtual environment and run these commands from the film directory. Source files and the 256 MiB atlas stay in the local cache.
 
-```powershell
-.venv/Scripts/python.exe src/terra_sources.py --fetch
-.venv/Scripts/python.exe src/terra_map.py
+```sh
+python src/terra_sources.py --fetch
+python src/terra_map.py
 ```
 
 The first command checks source lengths and SHA-256 digests, fetching only missing files. For ESA it requests the exact byte ranges spanning the relevant TIFF directories and compressed overviews. The second command reuses the versioned atlas when present. To force a fresh verification and rebuild, choose a new VERSION in terra_map.py before starting a fresh process. Rendering requires no network access.

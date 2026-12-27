@@ -1,6 +1,6 @@
 # Build a shot
 
-After [installing Monument](../README.md#try-a-camera-change), save this as `turn.py` and run `python turn.py`. It renders frame 36 of a three-second camera move.
+After [installing Monument](../README.md#run-the-demo), save this as `turn.py` and run `python turn.py`. It renders frame 36 of a three-second camera move.
 
 ```python
 from monument import Projector, Scene, Take, Timeline, mat
@@ -28,7 +28,7 @@ with Projector(960, 540) as device:
 
 ## Keep motion continuous
 
-Each [`Take`](../shared/monument/sequence.py) names a shot and specifies its length in frames, scene builder and camera function. Adjacent takes can reuse a set by sharing the same builder. See [the two angles on a swinging pendulum](../tools/pendulum.py).
+Each [`Take`](../monument/sequence.py) names a shot and specifies its length in frames, scene builder and camera function. Adjacent takes can reuse a set by sharing the same builder. See [the two angles on a swinging pendulum](../tools/pendulum.py).
 
 | Use | For |
 | --- | --- |
@@ -41,8 +41,8 @@ Monument samples motion several times per frame and can request frames out of or
 
 ## Customize the look
 
-Use [`Scene`](../shared/monument/geometry.py) to group shapes and [`Frame`](../shared/monument/space.py) to control lights and focus. Y points up. Rotations use radians and camera angles use degrees.
+Use [`Scene`](../monument/geometry.py) to group shapes and [`Frame`](../monument/space.py) to control lights and focus. Y points up. Rotations use radians and camera angles use degrees.
 
-For custom shading, the [observatory](../shared/monument/examples/orrery.py) loads [WGSL fragments](../shared/monument/examples/shaders) with [`Program`](../shared/monument/program.py). The [film](../examples/were-not-done/src/engine.py) adds textures and replaces entire shader stages.
+For custom shading, the [observatory](../monument/examples/orrery.py) loads [WGSL fragments](../monument/examples/shaders) with [`Program`](../monument/program.py). Run `python -m monument demo out/orrery.png --still 11` to try it ([preview](orrery.png)). The [film](../examples/were-not-done/src/engine.py) adds textures and replaces entire shader stages.
 
 Run `python -m unittest discover -s tests` from the repository root. Set `MONUMENT_GPU_TESTS=1` to include offscreen renders.

@@ -1,11 +1,13 @@
 [build-system]
-requires = ["setuptools>=70"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "monument-renderer"
 version = "0.1.0"
-description = "An offline WebGPU renderer for time-sampled, procedural films"
+description = "An offline 3D renderer for coding agents working in Python"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
   "numpy>=2,<3",
@@ -21,7 +23,7 @@ materials = ["scipy>=1.14,<2", "opencv-python-headless>=4.10"]
 monument = "monument.__main__:main"
 
 [tool.setuptools.packages.find]
-where = ["shared"]
+where = ["."]
 include = ["monument", "monument.examples"]
 
 [tool.setuptools.package-data]

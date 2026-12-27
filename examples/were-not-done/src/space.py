@@ -4,11 +4,6 @@ from pathlib import Path
 from math import *
 from functools import lru_cache, cached_property
 import numpy as np
-import sys as _sys
-
-_shared = str(Path(__file__).resolve().parents[3] / "shared")
-if _shared not in _sys.path:
-    _sys.path.insert(0, _shared)
 from monument.space import *
 from monument.space import Frame as _Frame
 

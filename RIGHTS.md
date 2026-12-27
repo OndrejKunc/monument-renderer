@@ -1,6 +1,8 @@
 # Rights and attribution
 
-This source snapshot contains original rendering code, a film example, external data and third-party fonts. No blanket licence is granted for the original code or artwork. The rights of the original authors and the separate licences on third-party material remain in place.
+The [MIT License](LICENSE) covers Monument’s original source code, including shaders, tools, tests, example code and documentation. You can use and modify it for personal or commercial projects. Include the copyright and license notice with copies or substantial portions of the software.
+
+You can choose your own terms for films you make with your own assets. Monument requires no screen credit. Dependencies, artwork, film data and third-party assets are separate from the code license. Check the relevant notices if you reuse them.
 
 ## Production data
 
