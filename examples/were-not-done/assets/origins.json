@@ -1,0 +1,44 @@
+{
+  "100": {
+    "title": "Athena (Minerva Of Arezzo)",
+    "source": "https://threedscans.com/museo-archeologico-nazionale/athena/",
+    "download": "https://threedscans.com/wp-content/uploads/2016/02/Athena.obj.zip",
+    "sha256": "24577b0b192c4129e23150e753b470084289627b08d7d85308b2165f17b1486e"
+  },
+  "99": {
+    "title": "Horse Head (“Medici Riccardi” horse)",
+    "source": "https://threedscans.com/museo-archeologico-nazionale/horse/",
+    "download": "https://threedscans.com/wp-content/uploads/2016/02/Horse_Head.obj.zip",
+    "sha256": "f93a5c9521004c6fb6449f7536312172a1b258953c37c3bdedb7f23f2b9633f3"
+  },
+  "132": {
+    "title": "Saxilby Memorial Helmet",
+    "source": "https://threedscans.com/lincoln/helmet/",
+    "download": "https://threedscans.com/wp-content/uploads/2016/02/Saxilby_Memorial_Helmet.stl.zip",
+    "sha256": "d9b519d90dec224f8533299eb011de05add1bc696ce1c34b16b3981092c4a30e"
+  },
+  "34": {
+    "title": "Striding Eagle",
+    "source": "https://threedscans.com/saint-louis-art-museum/striding-eagle/",
+    "download": "https://threedscans.com/wp-content/uploads/2019/02/Eagle_custom_Normals.obj.zip",
+    "sha256": "3049a32e9e2fce535e1cab6df95f9294b7763d691ee3772ab985beeb664d921c"
+  },
+  "123": {
+    "title": "Seated Lion",
+    "source": "https://threedscans.com/lincoln/leon/",
+    "download": "https://threedscans.com/wp-content/uploads/2016/02/Lion.stl.zip",
+    "sha256": "8c0cdd6c48ec5a0a5263aa4490f0194f05c20eb9c64a102579fefdda99a74ba2"
+  },
+  "85": {
+    "title": "Penelope",
+    "source": "https://threedscans.com/vienna/penelope/",
+    "download": "https://threedscans.com/wp-content/uploads/2016/02/penelope.OBJ.zip",
+    "sha256": "f7f5305adb78c687a371611d84d424200b44a2d95d6aa08fc5428c6bf159cf36"
+  },
+  "2": {
+    "title": "Seated Sphinx with Griffin Head",
+    "source": "https://threedscans.com/uncategorized/seated-sphinx-with-griffin-head/",
+    "download": "https://threedscans.com/wp-content/uploads/2025/10/Seated-Sphinx-with-Griffin-Head.stl.zip",
+    "sha256": "2f97e15a004df8cd45af5320b65591fc932b5cd07a127664f7bca52efbc33cd3"
+  }
+}
