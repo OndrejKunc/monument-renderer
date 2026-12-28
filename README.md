@@ -4,6 +4,8 @@
 
 We built Monument to animate 155 shots for [*We're Not Done*](examples/were-not-done/README.md). Agents worked on [Venice](examples/were-not-done/src/venezia.py), [Paris](examples/were-not-done/src/paris.py) and [chip fabrication](examples/were-not-done/src/silicon.py) in parallel. The 16:9 and 9:16 versions needed different camera framing and identical timing.
 
+[**Are Yours Still Alive?**](examples/are-yours-still-alive/README.md) is a first-contact film by Ondřej Kunc, made with GPT-6.3 Astra. Render the speaking projection, an iris around a star or a welding line from the [57-shot timeline](examples/are-yours-still-alive/score/monument.tsv).
+
 ## When to use it
 
 | Tool | Best fit |
