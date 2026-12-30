@@ -45,4 +45,31 @@ Use [`Scene`](../monument/geometry.py) to group shapes and [`Frame`](../monument
 
 For custom shading, the [observatory](../monument/examples/orrery.py) loads [WGSL fragments](../monument/examples/shaders) with [`Program`](../monument/program.py). Run `python -m monument demo out/orrery.png --still 11` to try it ([preview](orrery.png)). The [film](../examples/were-not-done/src/engine.py) adds textures and replaces entire shader stages.
 
+## Reuse a shader across sets
+
+[Star to Star](../examples/star-to-star/revelation.py) adds the film’s disc and a small orbit pass to the default renderer. From the repository root, the program can be assembled without opening a device.
+
+```python
+from pathlib import Path
+from monument import Program
+
+root = Path("examples/star-to-star")
+base = Program(light=(0, 5, 8, 9, 10, 11))
+program = base.with_modules([
+    root / "src/shaders/voyage_galaxy_lens.wgsl",
+    root / "preview/orbit_lens.wgsl",
+])
+source = program.source(*program.stages)
+```
+
+Pass the exact `*_geo.wgsl`, `*_surface.wgsl` and `*_lens.wgsl` files you want. Group all stages for one module in the same call. The first occurrence determines module order. Each file has helper declarations followed by `// BODY` and the code to insert into the pass. The new program captures the selected text. Rebuild it after editing a file. The base program and shader directories remain unchanged.
+
+Binding 4 requests the periodic noise texture and 11 requests the volume. Both use the `materials` extra and load on first use, independently of surface maps and light probes. A film-specific set of maps belongs with the examples in [filmkit](../examples/filmkit/README.md). The engine handles texture upload, shader composition and exposure.
+
+## Tested setup
+
+The film previews were checked with Python 3.14, NumPy 2.5.5 and wgpu 0.33.0 on Windows. The [production requirements](../examples/were-not-done/requirements.txt) record the full environment for We’re Not Done. Walking Still and Star to Star only need `.[materials]`.
+
+## Tests
+
 Run `python -m unittest discover -s tests` from the repository root. Set `MONUMENT_GPU_TESTS=1` to include offscreen renders.

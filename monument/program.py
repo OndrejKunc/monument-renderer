@@ -1,8 +1,8 @@
 """Composition of WGSL passes, without a global registry or a dependency on film data."""
 
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Callable
 
 INTERNAL = Path(__file__).with_name("shaders")
 PORTS = (
@@ -35,16 +35,45 @@ class Program:
     paint: tuple[int, ...] = (0, 1, 2, 3, 14, 15)
     light: tuple[int, ...] = (0, 8, 9, 10)
     material_library: Callable | None = None
+    _sources: tuple[tuple[str, str, str], ...] = field(default=(), kw_only=True, repr=False)
 
     def __post_init__(self):
         object.__setattr__(self, "folder", Path(self.folder))
+        external = {module for module, _, _ in self._sources}
         for module in self.modules:
             if not module.isidentifier():
                 raise ValueError(f"Invalid module name {module!r}")
+            if module in external:
+                continue
             if not any(_file(self.folder, f"{module}_{stage}").is_file() for stage, _, _ in PORTS):
                 raise FileNotFoundError(f"No WGSL stage for {module!r} in {self.folder}")
         if len(set(self.modules)) != len(self.modules):
             raise ValueError("A shader module may be included only once")
+
+    def with_modules(self, paths: Iterable[Path | str]) -> "Program":
+        """Append modules in first-seen order and return a new program.
+
+        Supply the exact *_geo.wgsl, *_surface.wgsl and *_lens.wgsl files to
+        include, from any directories. Their text is captured once so later
+        recompilations use the same source. No sibling files are inferred.
+        """
+        stages = {stage for stage, _, _ in PORTS}
+        modules = {}
+        for item in paths:
+            path = Path(item)
+            name, _, stage = path.stem.rpartition("_")
+            if path.suffix != ".wgsl" or not name.isidentifier() or stage not in stages:
+                raise ValueError(f"Invalid shader module file {path.name!r}")
+            parts = modules.setdefault(name, {})
+            if name in self.modules or stage in parts:
+                raise ValueError(f"Duplicate shader module or stage: {path.name}")
+            parts[stage] = path.read_text(encoding="utf-8-sig")
+        sources = tuple(
+            (name, stage, text) for name, parts in modules.items() for stage, text in parts.items()
+        )
+        return replace(
+            self, modules=self.modules + tuple(modules), _sources=self._sources + sources
+        )
 
     def _read(self, name):
         folder = INTERNAL if name in ("common", "dof", "post", "sparks") else self.folder
@@ -64,14 +93,23 @@ class Program:
                 if anchor not in code:
                     raise ValueError(f"Missing shader hook {marker!r} for {file!r}")
                 code = code.replace(anchor, self._read(file))
+        external = {}
+        for module, stage, text in self._sources:
+            external.setdefault(module, {})[stage] = text
         for module in self.modules:
             for stage, anchor, port in PORTS:
                 if anchor not in parts:
                     continue
                 path = _file(self.folder, f"{module}_{stage}")
-                if not path.is_file():
-                    continue
-                helpers, marker, body = path.read_text(encoding="utf-8-sig").partition("// BODY")
+                if module in external:
+                    if stage not in external[module]:
+                        continue
+                    text = external[module][stage]
+                else:
+                    if not path.is_file():
+                        continue
+                    text = path.read_text(encoding="utf-8-sig")
+                helpers, marker, body = text.partition("// BODY")
                 if not marker or port not in code:
                     raise ValueError(f"{path.name} requires // BODY and a {port.strip()} hook")
                 if stage == "geo":

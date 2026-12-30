@@ -20,6 +20,8 @@ dist/
 *.mov
 *.mkv
 *.webm
+*.m4v
+*.avi
 *.srt
 *.vtt
 *.log

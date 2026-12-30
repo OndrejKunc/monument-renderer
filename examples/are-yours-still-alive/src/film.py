@@ -2,7 +2,7 @@
 from stage import CACHE, FPS, SCORE, SHADERS, SOURCE, ASSETS, setup, surfaces
 from dataclasses import dataclass, replace
 from functools import lru_cache
-import csv, hashlib, os
+import csv
 import numpy as np
 from importlib import import_module
 
@@ -146,35 +146,15 @@ def files_for(unit):
         yield from sorted(SHADERS.glob('ether_*.wgsl'))
     yield from sorted(SHADERS.glob(unit+'_*.wgsl'))
 
-def blank_maps(ctx,light=False):
-    """These units use Monument's periodic fields and their own materials only."""
-    return ctx.none
-
 def program(unit):
     setup()
-    paths=list(files_for(unit))
-    modules=tuple(dict.fromkeys(x.stem.rsplit('_',1)[0] for x in paths))
-    if unit not in STAGES:
-        return Program(folder=SHADERS,modules=modules,
-                       paint=(0,1,2,3,4,5,11,14,15),light=(0,4,5,8,9,10,11),
-                       material_library=blank_maps)
-    from engine import film_program
-    base=film_program()
-    # The larger film library remains read only. Cache the exact union of modules locally.
-    files={p.name:p.read_bytes() for p in [*sorted(base.folder.glob('*.wgsl')),*paths]}
-    key=hashlib.sha256()
-    for name,data in files.items():
-        key.update(name.encode())
-        key.update(data)
-    folder=CACHE/'stages'/key.hexdigest()[:20]
-    folder.mkdir(exist_ok=True,parents=True)
-    for name,data in files.items():
-        dst=folder/name
-        if not dst.exists():
-            part=dst.with_suffix(f'.{os.getpid()}.part')
-            part.write_bytes(data)
-            part.replace(dst)
-    return replace(base,folder=folder,modules=base.modules+modules,material_library=surfaces)
+    if unit in STAGES:
+        from engine import film_program
+        base = replace(film_program(), material_library=surfaces)
+    else:
+        base = Program(folder=SHADERS,
+                       paint=(0,1,2,3,4,5,11,14,15), light=(0,4,5,8,9,10,11))
+    return base.with_modules(files_for(unit))
 
 def projector(unit,w,h,shadow):
     return Projector(w,h,shadow,program=program(unit),cache=CACHE)

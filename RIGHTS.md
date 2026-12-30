@@ -6,8 +6,10 @@ You can choose your own terms for films you make with your own assets. Monument 
 
 ## Production data
 
-- [Are Yours Still Alive?](examples/are-yours-still-alive/README.md#credits) includes reduced CC0 materials and mesh measurements, Natural Earth coastline and settlement data and an animation control curve.
+- [Walking Still](examples/walking-still/README.md#credits) includes [derived actor meshes and motion curves](examples/walking-still/assets/walker/NOTICE.md), a [sculptor’s hand](examples/walking-still/assets/history/NOTICE.md) and terrain from the earlier production. Keep the CMU motion capture acknowledgment and applicable terrain credits.
+- [Star to Star](examples/star-to-star/README.md) generates its galaxy and star positions locally. The [shared film assets](examples/filmkit/README.md) include reduced Poly Haven materials and Natural Earth data.
 
+- [Are Yours Still Alive?](examples/are-yours-still-alive/README.md#credits) includes reduced CC0 materials and mesh measurements, Natural Earth coastline and settlement data and an animation control curve.
 - [Production credits](examples/were-not-done/CREDITS.md) list scans, terrain, the Paris building plan, materials and light probes. [The scan manifest](examples/were-not-done/assets/origins.json) identifies the original objects.
 - The [Venice plan](examples/were-not-done/assets/lagoon-plan.npz) contains data © OpenStreetMap contributors. It is supplied under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Keep the [accompanying notice](examples/were-not-done/assets/lagoon-credits.md) with the extract. [OpenStreetMap copyright and attribution](https://www.openstreetmap.org/copyright).
 - [Earth credits](examples/were-not-done/assets/terra-credits.md) document how the orbital atlas uses NASA, GEBCO, Natural Earth and modified ESA WorldCover data. The raw remote inputs are fetched separately.

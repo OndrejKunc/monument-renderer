@@ -3,7 +3,8 @@ All the shell fasteners use the tangent frame of the actual visor seat.
 """
 
 from form import *
-from eva_camera import SHADE, turn
+
+SHADE = 0.201  # Visor radius in metres.
 
 # Coated glass, heat-welded Beta cloth, moulded ceramic fabric covers,
 # blued metal, rubber, milled metal, amber clips.
@@ -482,6 +483,8 @@ def dial(s, side):
 
 
 def install(s):
+    from eva_camera import turn
+
     parent = s.parent
     s.under(s.group(lambda c: turn(c.t)))
     blanket(s)

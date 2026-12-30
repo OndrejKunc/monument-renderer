@@ -9,7 +9,7 @@ from functools import lru_cache
 from math import sin,cos,pi,tau,exp,log,sqrt,tan
 import numpy as np
 from monument.space import axes,unit,v,rad,smooth
-from voyage_milkyway import atlas
+from filmkit.galaxy import atlas, turbulence, warp
 from monument.cache import texture
 from stage import CACHE
 
@@ -44,10 +44,9 @@ def unroll():
     # frame with this dust calculation. Sharpen the occluding lanes on
     # the leading side of each arm and break them into rippling fragments.
     import cv2
-    from voyage_milkyway import turbulence,warp
     cv2.setNumThreads(1)
     rng=np.random.default_rng(7633)
-    a=atlas()
+    a=atlas(CACHE)
     b=a.copy()
     n=a.shape[0]
     q=(np.arange(n,dtype='f')+.5)*(2./n)-1.

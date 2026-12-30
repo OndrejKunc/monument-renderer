@@ -15,7 +15,7 @@ LIBRARY=ROOT.parent/'were-not-done'
 FPS=60
 
 # Keep the package importable from a checkout or an installed wheel.
-sys.path[1:1]=list(map(str,(ACTORS, LIBRARY/'src', ROOT.parents[1])))
+sys.path[1:1]=list(map(str,(ACTORS, LIBRARY/'src', ROOT.parent, ROOT.parents[1])))
 for name in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'):
     os.environ.setdefault(name,'1')
 
@@ -42,7 +42,7 @@ def install_earth(scene):
     if studio():
         import terra
         return terra.install(scene)
-    from preview import globe
+    from filmkit.preview import globe
     scene.atlas=globe()
     return scene
 
@@ -50,5 +50,5 @@ def surfaces(device,light=False):
     if studio():
         from optics import material_library
     else:
-        from preview import material_library
+        from filmkit.preview import material_library
     return material_library(device,light)

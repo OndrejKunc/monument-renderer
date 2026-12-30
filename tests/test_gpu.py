@@ -4,9 +4,10 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 import numpy as np
 
-from monument import Projector, Take, Timeline, Scene
+from monument import Program, Projector, Take, Timeline, Scene
 from monument.examples import orrery
 from monument.space import T, Y, S
 from monument.geometry import cube
@@ -51,3 +52,39 @@ class GPU(unittest.TestCase):
             with Projector(144, 256, 512, program=orrery.programme()) as p:
                 self.assertTrue(edit.render(p, Path(d) / "still.png", still=3).is_file())
                 self.assertTrue(edit.state(3, 0, p.aspect).tall)
+
+    def test_periodic_fields_load_independently_across_programs(self):
+        scene = Scene()
+        scene.add(cube())
+        with TemporaryDirectory() as d:
+            grain = Path(d) / "grain_surface.wgsl"
+            grain.write_text(
+                "@group(0) @binding(4) var grain:texture_2d<f32>;\n"
+                "// BODY\nbase *= textureLoad(grain, vec2i(0), 0).rgb;",
+                encoding="utf-8",
+            )
+            mist = Path(d) / "mist_lens.wgsl"
+            mist.write_text(
+                "@group(0) @binding(11) var mist:texture_3d<f32>;\n"
+                "// BODY\ncol += textureLoad(mist, vec3i(0), 0).rgb;",
+                encoding="utf-8",
+            )
+            paint = Program(paint=Program().paint + (4,)).with_modules([grain])
+            light = Program(light=Program().light + (11,)).with_modules([mist])
+            # Use tiny fields so this exercises real bind groups without the materials extra.
+            with (
+                patch("monument.engine.noise", return_value=np.ones((1, 1, 4), "u1")) as noise,
+                patch("monument.vapour.thermal", return_value=np.ones((2, 2, 2, 4), "u1")) as fog,
+                Projector(128, 72, 256, program=paint, cache=d) as p,
+            ):
+                noise.assert_not_called()
+                p.use(scene)
+                fog.assert_not_called()
+                p.program = light
+                p.use(scene)
+                self.assertIn(11, p.light_inputs)
+                p.program = paint
+                p.use(scene)
+                self.assertIn(4, p.paint_inputs)
+                noise.assert_called_once_with(Path(d))
+                fog.assert_called_once_with(Path(d))

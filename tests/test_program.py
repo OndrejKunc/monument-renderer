@@ -15,7 +15,9 @@ class Expansion(unittest.TestCase):
         self.folder = Path(tmp.name)
 
     def stage(self, name, text):
-        (self.folder / (name + ".wgsl")).write_text(text, encoding="utf-8")
+        path = self.folder / (name + ".wgsl")
+        path.write_text(text, encoding="utf-8")
+        return path
 
     def test_order_and_isolation(self):
         self.stage("first_surface", "// HELP_FIRST\n// BODY\n// COAT")
@@ -30,6 +32,47 @@ class Expansion(unittest.TestCase):
         self.assertNotIn("// OVERRIDE", source)
         self.assertNotIn("// COAT", p.source("post"))
         self.assertNotIn("// COAT", Program().source("surface"))
+
+    def test_external_modules_preserve_order_and_capture_only_selected_files(self):
+        (self.folder / "library").mkdir()
+        self.stage("base_surface", "// BODY\n// BASE")
+        geo = self.stage("library/wing_tip_geo", "// BODY\n// TIP\n// NORMAL\n// TIP_NORMAL")
+        dust = self.stage("dust_surface", "// BODY\n// DUST")
+        coat = self.stage("wing_tip_surface", "// HELP_TIP\n// BODY\n// COAT")
+        self.stage("wing_tip_lens", "// BODY\n// UNSELECTED")
+        base = Program(self.folder, modules=("base",), masked_tags=(3.0,))
+        program = base.with_modules(iter([geo, dust, coat]))
+        self.assertEqual(program.modules, ("base", "wing_tip", "dust"))
+        self.assertEqual(program.masked_tags, base.masked_tags)
+        self.assertEqual(base.modules, ("base",))
+        self.assertFalse((self.folder / "wing_tip_geo.wgsl").exists())
+        self.assertNotIn("// COAT", base.source("surface"))
+
+        coat.write_text("// BODY\n// CHANGED", encoding="utf-8")
+        source = program.source(*program.stages)
+        self.assertLess(source.index("// BASE"), source.index("// COAT"))
+        self.assertLess(source.index("// COAT"), source.index("// DUST"))
+        self.assertIn("// TIP_NORMAL", source)
+        self.assertEqual(source.count("// HELP_TIP"), 1)
+        self.assertNotIn("// UNSELECTED", source)
+        self.assertNotIn("// TIP_NORMAL", program.source("surface"))
+        lens = self.stage("mist_lens", "// BODY\n// MIST")
+        self.assertIn("// MIST", program.with_modules([lens]).source("light"))
+
+    def test_invalid_external_modules(self):
+        path = self.stage("oak_surface", "// BODY\n// OAK")
+        base = Program(self.folder)
+        for name in ("oak.wgsl", "oak_geo.txt", "oak_post.wgsl", "bad-name_geo.wgsl"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                base.with_modules([self.folder / name])
+        with self.assertRaises(FileNotFoundError):
+            base.with_modules([self.folder / "missing_geo.wgsl"])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            base.with_modules([path, path])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            Program(self.folder, modules=("oak",)).with_modules([path])
+        with self.assertRaisesRegex(ValueError, "BODY"):
+            base.with_modules([self.stage("pine_geo", "// Missing")]).source("geo")
 
     def test_invalid_module_or_hook(self):
         self.stage("sample_geo", "// Omitted separator")

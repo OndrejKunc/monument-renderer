@@ -13,7 +13,6 @@ R, U, B = axes(-SIGHT, 0.473 * rad)
 BAY = I.copy()
 BAY[:3, :3] = np.stack((-R, U, -B), axis=1)
 BASE = BAY[:3, :3]
-SHADE = 0.201
 GATE = MIRROR
 FACE = 169.595
 PATCH = 170.77

@@ -11,7 +11,7 @@ Earth’s AI makes first contact with an intelligence built around another star.
 From the repository root, use Python 3.12 or newer and a WebGPU-capable GPU.
 
 ```sh
-python -m pip install -e ".[materials]"
+python -m pip install -e ".[materials]" freetype-py shapely
 python examples/are-yours-still-alive/render.py --frames 350 824 5118
 python examples/are-yours-still-alive/render.py --movie --range 820 844
 ```
@@ -24,7 +24,7 @@ Use `--list` for shot names, `--shot reply` for the stellar machine or `--galler
 
 - [The camera](src/film.py) evaluates motion at each shutter sample. [The final close-up](src/ending.py) adds six frames inside the last word while keeping both ends at normal speed.
 - [The stellar iris](src/solar_iris.py) and [the orbital port](src/worlds_port.py) use instanced geometry. [The foundry](src/field_auto.py) gives each welding arm its own work area.
-- [The offline material set](src/preview.py) uses reduced texture arrays and procedural Earth colours. The full production used larger maps. The scalar light curve drives animation without audio.
+- [The offline material set](../filmkit/preview.py) uses reduced texture arrays and procedural Earth colours. The full production used larger maps. The scalar light curve drives animation without audio.
 
 ## Credits
 

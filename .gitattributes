@@ -1,4 +1,5 @@
 * text=auto eol=lf
 *.npz -text
+*.npy -text
 *.ttf -text
 *.png -text

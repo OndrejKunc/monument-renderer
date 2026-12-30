@@ -1,7 +1,6 @@
 """Periodic, multi-scale 3D density fields. No photographic smoke elements."""
 
 import numpy as np
-from scipy.ndimage import gaussian_filter
 import wgpu as g
 
 
@@ -12,6 +11,8 @@ def thermal(cache, n=128):
 
 
 def _synthesise(n):
+    from scipy.ndimage import gaussian_filter
+
     rng = np.random.default_rng(11621)
     out = np.empty((n, n, n, 4), "u1")
 

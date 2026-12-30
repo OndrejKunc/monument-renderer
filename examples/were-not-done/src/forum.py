@@ -4,7 +4,6 @@ from city import *
 from canopy import copses
 from typefoundry import letter
 from scipy.ndimage import gaussian_filter
-import fast_simplification as fs
 
 travertine = mat("b49775", 0.037, 0.813, 0.0, 0.79, 6, 1.0)
 edge = mat("d4c2a2", 0.036, 0.761, 0.0, 0.543, 6)
@@ -225,6 +224,8 @@ def ornament(number, cap=12000):
     a = sculpture(number)
     if len(a.indices) <= cap:
         return a
+    import fast_simplification as fs
+
     p = a.data[:, :3]
     xyz, faces = fs.simplify(
         np.ascontiguousarray(p, "d"),

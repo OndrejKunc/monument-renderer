@@ -298,10 +298,6 @@ class Projector:
         self.none = self.upload(np.zeros((4, 4, 4), "uint8")).create_view()
         self.map = self.vapor = self.materials = self.radiance = None
         if self.program.material_library is not None:
-            from .vapour import upload
-
-            self.map = self.upload(noise(self.cache), True).create_view()
-            self.vapor = upload(self)
             self.materials = self.program.material_library(self)
             self.radiance = self.program.material_library(self, True)
         self.make_programs()
@@ -388,7 +384,7 @@ class Projector:
     def surfaces(self, tags):
         if not self.compact:
             tags = None
-        if tags == self.compiled_tags:
+        if tags == self.compiled_tags and self.program is self.compiled_program:
             return
         self.compiled_tags = False  # retry a failed compilation from the beginning
         vertex = specialise(self.program.source("geo"), tags)
@@ -402,16 +398,27 @@ class Projector:
         code = specialise(self.program.source(*self.program.stages), tags)
         self.paint_inputs = list(self.program.paint)
         self.light_inputs = list(self.program.light)
+        # A camera can switch programs between scenes on the same device.
+        # Upload each periodic field once, when either pass first requests it.
+        bindings = self.paint_inputs + self.light_inputs
+        if 4 in bindings and self.map is None:
+            self.map = self.upload(noise(self.cache), True).create_view()
+        if 11 in bindings and self.vapor is None:
+            from .vapour import upload
+
+            self.vapor = upload(self)
         if "// ATLAS_IN_LIGHT" in code:
             self.light_inputs += [6, 7]
         mod = self.device.create_shader_module(code=code)
         self.paint = self.compile(mod, "model", "paint", [HDR, RGB], LAYOUT, True)
         self.resolve = self.compile(mod, "tri", "resolve", [HDR], blend=ADD)
+        self.compiled_program = self.program
         self.compiled_tags = tags
 
     def make_programs(self):
         self.prefill = os.environ.get("MONUMENT_DEPTH", "1") == "1"
         self.compact = os.environ.get("MONUMENT_COMPACT", "1") == "1"
+        self.compiled_program = None
         self.compiled_tags = False
         self.lens = self.device.create_shader_module(code=self.program.source("dof"))
         self.develop = self.compile(self.lens, "tri", "develop", [HDR])

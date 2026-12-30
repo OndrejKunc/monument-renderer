@@ -196,13 +196,25 @@ def bt709(rgb):
 
 
 class Title:
-    def __init__(self, cue, w, h, shorts=False):
+    def __init__(
+        self,
+        cue,
+        w,
+        h,
+        shorts=False,
+        *,
+        emphasis=None,
+        chant=None,
+        wrap=None,
+        accents_by_word=ACCENTS,
+    ):
         self.cue = cue
         tall = w < h
-        boom = cue.i in (4, 5, 6, 26, 27, 28, 42, 43, 46, 47, 48)
-        chant = cue.i in (8, 50, 51)
+        boom = cue.i in (4, 5, 6, 26, 27, 28, 42, 43, 46, 47, 48) if emphasis is None else emphasis
+        if chant is None:
+            chant = cue.i in (8, 50, 51)
         src = display_text(cue.text).split()
-        split = BREAKS.get(cue.i, len(src)) if tall else len(src)
+        split = (BREAKS.get(cue.i, len(src)) if wrap is None else wrap) if tall else len(src)
         rows = [src[:split]] + ([src[split:]] if split < len(src) else [])
         size = h * (0.096 if boom else 0.082)
         if shorts and not tall:
@@ -251,7 +263,7 @@ class Title:
                     ink.text((round(x + offset[i]), base), letter, font=font, fill=255, anchor="ls")
                 onsets = cue.syllables[k]
                 fallback = tuple(round(len(word) * k / len(onsets)) for k in range(1, len(onsets)))
-                accents = ACCENTS.get(word.strip(".,?!…"), fallback)
+                accents = accents_by_word.get(word.strip(".,?!…"), fallback)
                 assert len(onsets) == 1 or len(accents) == len(onsets) - 1, (cue, word)
                 heads = [0] + list(accents[: len(onsets) - 1])
                 for onset, idx in zip(onsets, heads):
